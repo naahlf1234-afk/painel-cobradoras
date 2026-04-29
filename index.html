@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel Cobradoras - 100 Moleza</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Segoe UI',sans-serif; background:#0f172a; color:#e2e8f0; min-height:100vh; }
+  
+  /* LOGIN */
+  #loginScreen { display:flex; align-items:center; justify-content:center; min-height:100vh; }
+  .login-card { background:#1e293b; border-radius:16px; padding:40px; width:360px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.5); }
+  .login-card h1 { font-size:1.6rem; font-weight:700; color:#38bdf8; margin-bottom:8px; }
+  .login-card p { color:#94a3b8; margin-bottom:28px; font-size:.9rem; }
+  .login-card input { width:100%; padding:12px 16px; background:#0f172a; border:1px solid #334155; border-radius:8px; color:#e2e8f0; font-size:.95rem; margin-bottom:12px; outline:none; transition:.2s; }
+  .login-card input:focus { border-color:#38bdf8; }
+  .login-card button { width:100%; padding:13px; background:#38bdf8; border:none; border-radius:8px; color:#0f172a; font-size:1rem; font-weight:700; cursor:pointer; transition:.2s; }
+  .login-card button:hover { background:#7dd3fc; }
+  .login-error { color:#f87171; font-size:.85rem; margin-top:8px; display:none; }
+
+  /* MAIN */
+  #mainScreen { display:none; }
+  header { background:#1e293b; padding:14px 20px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #334155; position:sticky; top:0; z-index:100; }
+  .header-left { display:flex; align-items:center; gap:12px; }
+  header h1 { font-size:1.2rem; font-weight:700; color:#38bdf8; }
+  .header-user { font-size:.8rem; color:#94a3b8; }
+  .btn-logout { background:transparent; border:1px solid #475569; color:#94a3b8; padding:6px 14px; border-radius:6px; cursor:pointer; font-size:.8rem; }
+  .btn-refresh { background:#1d4ed8; border:none; color:white; padding:7px 14px; border-radius:6px; cursor:pointer; font-size:.85rem; display:flex; align-items:center; gap:6px; }
+  .btn-refresh:hover { background:#2563eb; }
+  
+  /* FILTROS */
+  .filters { background:#1e293b; padding:14px 20px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; border-bottom:1px solid #334155; }
+  .filter-group { display:flex; align-items:center; gap:8px; }
+  .filter-group label { font-size:.8rem; color:#94a3b8; white-space:nowrap; }
+  select { background:#0f172a; border:1px solid #334155; color:#e2e8f0; padding:7px 12px; border-radius:7px; font-size:.85rem; cursor:pointer; outline:none; }
+  select:focus { border-color:#38bdf8; }
+  .search-input { background:#0f172a; border:1px solid #334155; color:#e2e8f0; padding:7px 12px; border-radius:7px; font-size:.85rem; outline:none; width:200px; }
+  .search-input:focus { border-color:#38bdf8; }
+  
+  /* CONTADORES */
+  .counters { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; padding:16px 20px; }
+  .counter-card { background:#1e293b; border-radius:10px; padding:14px 16px; border-left:3px solid; cursor:pointer; transition:.2s; }
+  .counter-card:hover { transform:translateY(-2px); }
+  .counter-card.active { box-shadow:0 0 0 2px #38bdf8; }
+  .counter-card .num { font-size:1.8rem; font-weight:800; line-height:1; }
+  .counter-card .lbl { font-size:.75rem; color:#94a3b8; margin-top:4px; }
+  .c-urgente { border-color:#ef4444; }  .c-urgente .num { color:#ef4444; }
+  .c-hoje { border-color:#f97316; }  .c-hoje .num { color:#f97316; }
+  .c-confirmacao { border-color:#8b5cf6; }  .c-confirmacao .num { color:#8b5cf6; }
+  .c-retirar { border-color:#06b6d4; }  .c-retirar .num { color:#06b6d4; }
+  .c-pendente { border-color:#eab308; }  .c-pendente .num { color:#eab308; }
+  .c-transito { border-color:#6366f1; }  .c-transito .num { color:#6366f1; }
+  .c-todos { border-color:#38bdf8; }  .c-todos .num { color:#38bdf8; }
+  
+  /* LISTA */
+  .list-header { padding:10px 20px; display:flex; justify-content:space-between; align-items:center; }
+  .list-header h2 { font-size:.95rem; color:#94a3b8; }
+  .orders-list { padding:0 20px 20px; display:grid; gap:10px; }
+  
+  /* CARD DO PEDIDO */
+  .order-card { background:#1e293b; border-radius:12px; padding:16px; border:1px solid #334155; transition:.2s; }
+  .order-card:hover { border-color:#475569; }
+  .order-card.urgente { border-left:3px solid #ef4444; }
+  .order-card.hoje { border-left:3px solid #f97316; }
+  .order-card.normal { border-left:3px solid #334155; }
+  .card-top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .card-left { flex:1; min-width:200px; }
+  .card-name { font-size:1rem; font-weight:600; color:#f1f5f9; display:flex; align-items:center; gap:8px; }
+  .badge { font-size:.7rem; padding:2px 8px; border-radius:20px; font-weight:600; white-space:nowrap; }
+  .badge-urgente { background:#7f1d1d; color:#fca5a5; }
+  .badge-hoje { background:#7c2d12; color:#fdba74; }
+  .badge-normal { background:#1e3a5f; color:#93c5fd; }
+  .card-sub { font-size:.8rem; color:#94a3b8; margin-top:4px; display:flex; flex-wrap:wrap; gap:8px; }
+  .card-sub span { display:flex; align-items:center; gap:4px; }
+  .card-right { display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
+  .card-value { font-size:1.2rem; font-weight:700; color:#4ade80; }
+  .card-status-badge { font-size:.72rem; padding:3px 10px; border-radius:20px; font-weight:600; }
+  .s-confirmar { background:#3b0764; color:#c4b5fd; }
+  .s-retirar { background:#0c4a6e; color:#7dd3fc; }
+  .s-promessa { background:#78350f; color:#fcd34d; }
+  .s-pendente { background:#713f12; color:#fde047; }
+  .s-transito { background:#1e1b4b; color:#a5b4fc; }
+  .s-parcial { background:#134e4a; color:#6ee7b7; }
+  .s-falha { background:#450a0a; color:#fca5a5; }
+  
+  .card-mid { margin-top:12px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .info-pill { background:#0f172a; border:1px solid #334155; border-radius:6px; padding:4px 10px; font-size:.75rem; color:#94a3b8; display:flex; align-items:center; gap:5px; }
+  .info-pill.highlight { border-color:#f97316; color:#fdba74; }
+  .info-pill.green { border-color:#16a34a; color:#86efac; }
+  
+  .card-obs { margin-top:10px; background:#0f172a; border-radius:6px; padding:8px 12px; font-size:.75rem; color:#94a3b8; line-height:1.5; border-left:2px solid #334155; }
+  
+  .card-actions { margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; }
+  .btn-call { background:#16a34a; border:none; color:white; padding:8px 16px; border-radius:7px; cursor:pointer; font-size:.82rem; font-weight:600; display:flex; align-items:center; gap:6px; text-decoration:none; }
+  .btn-call:hover { background:#15803d; }
+  .btn-whatsapp { background:#16a34a; border:none; color:white; padding:8px 16px; border-radius:7px; cursor:pointer; font-size:.82rem; font-weight:600; display:flex; align-items:center; gap:6px; text-decoration:none; background:#128c7e; }
+  .btn-whatsapp:hover { background:#075e54; }
+  .btn-zencash { background:#1d4ed8; border:none; color:white; padding:8px 16px; border-radius:7px; cursor:pointer; font-size:.82rem; font-weight:600; display:flex; align-items:center; gap:6px; text-decoration:none; }
+  .btn-zencash:hover { background:#2563eb; }
+  
+  /* TEMPO MEDIO */
+  .delivery-time { background:#16213e; border:1px solid #0f3460; border-radius:7px; padding:3px 8px; font-size:.72rem; color:#38bdf8; }
+  
+  /* LOADING */
+  .loading { text-align:center; padding:60px; color:#94a3b8; }
+  .spinner { width:36px; height:36px; border:3px solid #334155; border-top-color:#38bdf8; border-radius:50%; animation:spin .8s linear infinite; margin:0 auto 12px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  
+  /* EMPTY */
+  .empty { text-align:center; padding:60px; color:#94a3b8; }
+  
+  @media(max-width:600px) {
+    .counters { grid-template-columns:repeat(3,1fr); gap:8px; padding:12px; }
+    .counter-card { padding:10px 12px; }
+    .counter-card .num { font-size:1.4rem; }
+    .orders-list { padding:0 12px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TELA DE LOGIN -->
+<div id="loginScreen">
+  <div class="login-card">
+    <h1>🎯 Painel Cobradoras</h1>
+    <p>100 Moleza — Gestão de Cobrança</p>
+    <input type="email" id="loginEmail" placeholder="Seu e-mail" autocomplete="username">
+    <input type="password" id="loginPassword" placeholder="Sua senha" autocomplete="current-password">
+    <button onclick="doLogin()" id="loginBtn">Entrar</button>
+    <div class="login-error" id="loginError">E-mail ou senha incorretos.</div>
+  </div>
+</div>
+
+<!-- TELA PRINCIPAL -->
+<div id="mainScreen">
+  <header>
+    <div class="header-left">
+      <div>
+        <h1>🎯 Painel Cobradoras</h1>
+        <div class="header-user" id="headerUser"></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span id="lastUpdate" style="font-size:.75rem;color:#64748b;"></span>
+      <button class="btn-refresh" onclick="loadData()">↻ Atualizar</button>
+      <button class="btn-logout" onclick="doLogout()">Sair</button>
+    </div>
+  </header>
+
+  <div class="filters">
+    <div class="filter-group">
+      <label>Cobradora:</label>
+      <select id="filterCollector" onchange="applyFilters()">
+        <option value="">Todas</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Prioridade:</label>
+      <select id="filterPriority" onchange="applyFilters()">
+        <option value="">Todas</option>
+        <option value="urgente">🔴 Urgente (vencidas)</option>
+        <option value="hoje">🟠 Para hoje</option>
+        <option value="normal">🔵 Normal</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Status:</label>
+      <select id="filterStatus" onchange="applyFilters()">
+        <option value="">Todos</option>
+        <option value="Confirmar Entrega">Confirmar Entrega</option>
+        <option value="Retirar Correios">Retirar Correios</option>
+        <option value="Promessa">Promessa</option>
+        <option value="Pagamento Pendente">Pagamento Pendente</option>
+        <option value="Trânsito">Trânsito</option>
+        <option value="Parcial">Parcial</option>
+        <option value="Entrega Falha">Entrega Falha</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Buscar:</label>
+      <input type="text" class="search-input" id="searchInput" placeholder="Nome, telefone, pedido..." oninput="applyFilters()">
+    </div>
+  </div>
+
+  <div class="counters" id="counters"></div>
+  
+  <div class="list-header">
+    <h2 id="listTitle">Carregando...</h2>
+    <span style="font-size:.8rem;color:#64748b;" id="listCount"></span>
+  </div>
+  
+  <div class="orders-list" id="ordersList">
+    <div class="loading"><div class="spinner"></div>Carregando pedidos...</div>
+  </div>
+</div>
+
+<script>
+const API = 'https://cash.zencaps.vip/api/v1';
+const AUTH_KEY = 'zencash.auth';
+const DELIVERY_AVG = {SP:7,RJ:9,MG:10,GO:11,RN:11,AL:11,DF:11,ES:12,RS:12,BA:13,PR:13,PI:13,RO:13,MA:14,MT:16,SC:16,TO:16,MS:16,CE:17,PE:17,PB:17,AC:18,PA:20,AP:20,SE:26,RR:28,AM:30};
+const STATUS_LIST = ['Confirmar Entrega','Retirar Correios','Promessa','Pagamento Pendente','Trânsito','Parcial','Entrega Falha'];
+const STATUS_PRIORITY = {'Confirmar Entrega':1,'Retirar Correios':2,'Entrega Falha':3,'Promessa':4,'Pagamento Pendente':5,'Parcial':6,'Trânsito':7};
+
+let allOrders = [];
+let filteredOrders = [];
+let authData = null;
+let activeFilter = '';
+
+// AUTH
+function getToken() {
+  try { 
+    const d = JSON.parse(localStorage.getItem(AUTH_KEY));
+    return d?.accessToken || d?.access_token || null;
+  } catch { return null; }
+}
+
+function checkAuth() {
+  const token = getToken();
+  if(token) {
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      if(payload.exp * 1000 > Date.now()) {
+        authData = JSON.parse(localStorage.getItem(AUTH_KEY));
+        showMain();
+        loadData();
+        return;
+      }
+    } catch {}
+  }
+  showLogin();
+}
+
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const btn = document.getElementById('loginBtn');
+  const err = document.getElementById('loginError');
+  if(!email || !password) { err.textContent='Preencha e-mail e senha.'; err.style.display='block'; return; }
+  btn.textContent = 'Entrando...';
+  btn.disabled = true;
+  err.style.display = 'none';
+  try {
+    const res = await fetch(API + '/auth/login', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email, password})
+    });
+    const data = await res.json();
+    if(res.ok && (data.accessToken || data.access_token)) {
+      localStorage.setItem(AUTH_KEY, JSON.stringify(data));
+      authData = data;
+      showMain();
+      loadData();
+    } else {
+      err.textContent = data.message || 'Credenciais inválidas.';
+      err.style.display = 'block';
+    }
+  } catch(e) {
+    err.textContent = 'Erro de conexão. Tente novamente.';
+    err.style.display = 'block';
+  }
+  btn.textContent = 'Entrar';
+  btn.disabled = false;
+}
+
+function doLogout() {
+  localStorage.removeItem(AUTH_KEY);
+  location.reload();
+}
+
+function showLogin() { 
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('mainScreen').style.display='none';
+}
+function showMain() {
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('mainScreen').style.display='block';
+  if(authData?.user) {
+    document.getElementById('headerUser').textContent = authData.user.name + ' · ' + authData.user.tenantName;
+  }
+}
+
+// DATA
+async function fetchOrders(status) {
+  const token = getToken();
+  try {
+    const res = await fetch(`${API}/orders?status=${encodeURIComponent(status)}&limit=300&sortBy=updatedAt`, {
+      headers:{'Authorization':'Bearer '+token}
+    });
+    if(!res.ok) return [];
+    const data = await res.json();
+    return data.data || [];
+  } catch { return []; }
+}
+
+async function loadData() {
+  document.getElementById('ordersList').innerHTML = '<div class="loading"><div class="spinner"></div>Carregando pedidos...</div>';
+  
+  const results = await Promise.all(STATUS_LIST.map(s => fetchOrders(s)));
+  allOrders = results.flat();
+  
+  // Calcular prioridade
+  const today = new Date(); today.setHours(0,0,0,0);
+  const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate()+1);
+  
+  allOrders.forEach(o => {
+    o._priority = 'normal';
+    if(['Confirmar Entrega','Retirar Correios','Entrega Falha'].includes(o.status)) {
+      o._priority = 'urgente';
+    } else if(o.nextPaymentDate) {
+      const d = new Date(o.nextPaymentDate);
+      if(d < today) o._priority = 'urgente';
+      else if(d < tomorrow) o._priority = 'hoje';
+    }
+  });
+  
+  // Sort: urgente primeiro, depois por status priority, depois por updatedAt
+  allOrders.sort((a,b) => {
+    const pOrder = {urgente:0, hoje:1, normal:2};
+    if(pOrder[a._priority] !== pOrder[b._priority]) return pOrder[a._priority]-pOrder[b._priority];
+    if(STATUS_PRIORITY[a.status] !== STATUS_PRIORITY[b.status]) return (STATUS_PRIORITY[a.status]||9)-(STATUS_PRIORITY[b.status]||9);
+    return new Date(a.updatedAt)-new Date(b.updatedAt);
+  });
+  
+  // Popular filtro de cobradoras
+  const collectors = [...new Set(allOrders.map(o=>o.collectorName).filter(Boolean))].sort();
+  const sel = document.getElementById('filterCollector');
+  const current = sel.value;
+  sel.innerHTML = '<option value="">Todas</option>' + collectors.map(c=>`<option value="${c}" ${c===current?'selected':''}>${c.trim()}</option>`).join('');
+  
+  // Atualizar hora
+  document.getElementById('lastUpdate').textContent = 'Atualizado: '+new Date().toLocaleTimeString('pt-BR');
+  
+  applyFilters();
+}
+
+function applyFilters() {
+  const collector = document.getElementById('filterCollector').value;
+  const priority = document.getElementById('filterPriority').value;
+  const status = document.getElementById('filterStatus').value;
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  
+  filteredOrders = allOrders.filter(o => {
+    if(collector && o.collectorName?.trim() !== collector.trim()) return false;
+    if(priority && o._priority !== priority) return false;
+    if(status && o.status !== status) return false;
+    if(search) {
+      const haystack = [o.customerName,o.customerPhone,o.orderNumber,o.sellerName,o.collectorName].join(' ').toLowerCase();
+      if(!haystack.includes(search)) return false;
+    }
+    return true;
+  });
+  
+  activeFilter = status || priority || collector || search ? (status || '') : '';
+  updateCounters();
+  renderOrders();
+}
+
+function filterBy(type) {
+  document.getElementById('filterPriority').value = '';
+  document.getElementById('filterStatus').value = '';
+  document.getElementById('filterCollector').value = '';
+  document.getElementById('searchInput').value = '';
+  
+  if(type === 'urgente') document.getElementById('filterPriority').value = 'urgente';
+  else if(type === 'hoje') document.getElementById('filterPriority').value = 'hoje';
+  else if(type !== 'todos') document.getElementById('filterStatus').value = type;
+  
+  applyFilters();
+}
+
+function updateCounters() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate()+1);
+  
+  const counts = {
+    urgente: allOrders.filter(o=>o._priority==='urgente').length,
+    hoje: allOrders.filter(o=>o._priority==='hoje').length,
+    confirmar: allOrders.filter(o=>o.status==='Confirmar Entrega').length,
+    retirar: allOrders.filter(o=>o.status==='Retirar Correios').length,
+    pendente: allOrders.filter(o=>o.status==='Pagamento Pendente').length,
+    transito: allOrders.filter(o=>o.status==='Trânsito').length,
+    todos: allOrders.length
+  };
+  
+  document.getElementById('counters').innerHTML = `
+    <div class="counter-card c-urgente" onclick="filterBy('urgente')">
+      <div class="num">${counts.urgente}</div>
+      <div class="lbl">🔴 Ligar Agora</div>
+    </div>
+    <div class="counter-card c-hoje" onclick="filterBy('hoje')">
+      <div class="num">${counts.hoje}</div>
+      <div class="lbl">🟠 Promessas Hoje</div>
+    </div>
+    <div class="counter-card c-confirmacao" onclick="filterBy('Confirmar Entrega')">
+      <div class="num">${counts.confirmar}</div>
+      <div class="lbl">✅ Confirmar Entrega</div>
+    </div>
+    <div class="counter-card c-retirar" onclick="filterBy('Retirar Correios')">
+      <div class="num">${counts.retirar}</div>
+      <div class="lbl">📦 Retirar Correios</div>
+    </div>
+    <div class="counter-card c-pendente" onclick="filterBy('Pagamento Pendente')">
+      <div class="num">${counts.pendente}</div>
+      <div class="lbl">💰 Pgmt Pendente</div>
+    </div>
+    <div class="counter-card c-transito" onclick="filterBy('Trânsito')">
+      <div class="num">${counts.transito}</div>
+      <div class="lbl">🚚 Em Trânsito</div>
+    </div>
+    <div class="counter-card c-todos" onclick="filterBy('todos')">
+      <div class="num">${counts.todos}</div>
+      <div class="lbl">📋 Total</div>
+    </div>
+  `;
+}
+
+function getStatusBadgeClass(status) {
+  const map = {'Confirmar Entrega':'s-confirmar','Retirar Correios':'s-retirar','Promessa':'s-promessa','Pagamento Pendente':'s-pendente','Trânsito':'s-transito','Parcial':'s-parcial','Entrega Falha':'s-falha'};
+  return map[status] || 's-transito';
+}
+
+function formatDate(dateStr) {
+  if(!dateStr) return null;
+  const d = new Date(dateStr);
+  return d.toLocaleDateString('pt-BR');
+}
+
+function formatPhone(phone) {
+  if(!phone) return null;
+  const p = phone.replace(/\D/g,'');
+  if(p.length === 11) return `(${p.slice(0,2)}) ${p.slice(2,7)}-${p.slice(7)}`;
+  if(p.length === 10) return `(${p.slice(0,2)}) ${p.slice(2,6)}-${p.slice(6)}`;
+  return phone;
+}
+
+function getDaysAgo(dateStr) {
+  if(!dateStr) return null;
+  const days = Math.floor((Date.now()-new Date(dateStr))/86400000);
+  if(days===0) return 'hoje';
+  if(days===1) return '1 dia atrás';
+  return days+' dias atrás';
+}
+
+function getLastObs(observation) {
+  if(!observation) return null;
+  const lines = observation.split('\n').map(l=>l.trim()).filter(Boolean);
+  return lines[lines.length-1] || null;
+}
+
+function renderOrders() {
+  const list = document.getElementById('ordersList');
+  document.getElementById('listTitle').textContent = 'Pedidos de Cobrança';
+  document.getElementById('listCount').textContent = filteredOrders.length + ' pedido(s)';
+  
+  if(filteredOrders.length === 0) {
+    list.innerHTML = '<div class="empty">Nenhum pedido encontrado com esses filtros.</div>';
+    return;
+  }
+  
+  list.innerHTML = filteredOrders.map(o => {
+    const priority = o._priority;
+    const cardClass = priority === 'urgente' ? 'urgente' : priority === 'hoje' ? 'hoje' : 'normal';
+    const badgeClass = priority === 'urgente' ? 'badge-urgente' : priority === 'hoje' ? 'badge-hoje' : 'badge-normal';
+    const badgeText = priority === 'urgente' ? '🔴 URGENTE' : priority === 'hoje' ? '🟠 HOJE' : '🔵 Normal';
+    
+    const phone = o.customerPhone?.replace(/\D/g,'') || '';
+    const whatsappMsg = encodeURIComponent(`Olá ${(o.customerName||'').trim()}, tudo bem? Aqui é da 100 Moleza, passando para confirmar seu pedido ${o.orderNumber}. 😊`);
+    
+    const state = o.addressComponents?.state;
+    const avgDays = state && DELIVERY_AVG[state] ? DELIVERY_AVG[state] : null;
+    const city = o.addressComponents?.city || '';
+    
+    const promissaVencida = o.nextPaymentDate && new Date(o.nextPaymentDate) < new Date();
+    const promissaStr = o.nextPaymentDate ? formatDate(o.nextPaymentDate) : null;
+    
+    const lastObs = getLastObs(o.observation);
+    
+    return `<div class="order-card ${cardClass}">
+      <div class="card-top">
+        <div class="card-left">
+          <div class="card-name">
+            ${(o.customerName||'').trim()}
+            <span class="badge ${badgeClass}">${badgeText}</span>
+          </div>
+          <div class="card-sub">
+            <span>📋 ${o.orderNumber}</span>
+            <span>👤 Vendedor: ${o.sellerName||'-'}</span>
+            <span>🗺 ${city}${state?' - '+state:''}${avgDays?' <span class="delivery-time">~'+avgDays+'d entrega</span>':''}</span>
+          </div>
+        </div>
+        <div class="card-right">
+          <div class="card-value">R$ ${parseFloat(o.total||0).toLocaleString('pt-BR',{minimumFractionDigits:2})}</div>
+          <span class="card-status-badge ${getStatusBadgeClass(o.status)}">${o.status}</span>
+        </div>
+      </div>
+      
+      <div class="card-mid">
+        ${phone ? `<div class="info-pill">📱 ${formatPhone(phone)}</div>` : ''}
+        ${o.negotiatedPaymentMethod ? `<div class="info-pill">💳 ${o.negotiatedPaymentMethod}</div>` : ''}
+        ${promissaStr ? `<div class="info-pill ${promissaVencida?'highlight':''}">📅 Promessa: ${promissaStr}${promissaVencida?' ⚠️ VENCIDA':''}</div>` : ''}
+        ${o.trackingCode ? `<div class="info-pill">📦 ${o.trackingCode}</div>` : ''}
+        ${o.statusCorreios ? `<div class="info-pill" style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${o.statusCorreios}">📮 ${o.statusCorreios}</div>` : ''}
+        ${o.createdAt ? `<div class="info-pill">🕐 Criado ${getDaysAgo(o.createdAt)}</div>` : ''}
+        ${o.riskLevel && o.riskLevel!=='LOW' ? `<div class="info-pill" style="border-color:#ef4444;color:#fca5a5;">⚠️ Risco: ${o.riskLevel}</div>` : ''}
+      </div>
+      
+      ${lastObs ? `<div class="card-obs">💬 ${lastObs}</div>` : ''}
+      
+      <div class="card-actions">
+        ${phone ? `<a href="tel:+55${phone}" class="btn-call">📞 Ligar</a>` : ''}
+        ${phone ? `<a href="https://wa.me/55${phone}?text=${whatsappMsg}" target="_blank" class="btn-whatsapp">💬 WhatsApp</a>` : ''}
+        <a href="https://cash.zencaps.vip/dashboard/pedidos" target="_blank" class="btn-zencash">🔗 ZenCash</a>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// Tecla Enter no login
+document.getElementById('loginPassword')?.addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+document.getElementById('loginEmail')?.addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('loginPassword').focus(); });
+
+// Auto refresh a cada 5 minutos
+setInterval(loadData, 5 * 60 * 1000);
+
+// Init
+checkAuth();
+</script>
+</body>
+</html>
